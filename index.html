@@ -146,7 +146,6 @@ p,h1,h2,h3,ul{margin:0}
 .lyr-arrow svg{display:block;width:100%;height:auto;overflow:visible;animation:bob 1.6s ease-in-out infinite}
 .lyr-arrow path{fill:none;stroke:#7a5658;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 @keyframes bob{0%,100%{transform:translateX(0)}50%{transform:translateX(-7px)}}
-@media (prefers-reduced-motion:reduce){.lyr-arrow svg{animation:none}}
 .no3d .lyr-arrow{display:none}
 .fail{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:var(--soft);padding:16px;font-size:var(--t-cap);letter-spacing:.04em}
 .fail canvas{display:block}
@@ -269,7 +268,6 @@ p,h1,h2,h3,ul{margin:0}
 .lx-marks .lx-media{aspect-ratio:288/481}
 .lx-notice .lx-words{margin-top:calc(56*var(--k))}
 
-@media (prefers-reduced-motion:reduce){.lx-swap .b{animation:none}}
 /* ---------- motion: things settle into place as they come into view — and again whenever they come back ---------- */
 :root{--ease-out:cubic-bezier(.16,.84,.3,1)}
 .rv-on [data-rv]{opacity:0;transform:translate3d(0,26px,0);transition:opacity .9s var(--ease-out) var(--d,0ms),transform 1.2s var(--ease-out) var(--d,0ms)}
@@ -299,7 +297,6 @@ p,h1,h2,h3,ul{margin:0}
 @keyframes lxtw{0%,100%{transform:rotate(-2deg) scale(1)}50%{transform:rotate(3deg) scale(1.04)}}
 @keyframes lxsway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
 @keyframes lxnod{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg) translateY(-3px)}}
-@media (prefers-reduced-motion:reduce){.lx-stars,.lx-heart,.lx-glove,.lx-tree{animation:none}}
 
 
 /* ---------- wide screens ---------- */
@@ -652,8 +649,16 @@ body{font-weight:400}
 .fin-next .step-h{margin-bottom:0}
 
 /* the save button in the option card: the most visible thing in the card */
-#editorPage #finish{background:#993d3d;box-shadow:0 6px 16px rgba(153,61,61,.22)}
-#editorPage #finish:hover{background:#86302f;box-shadow:0 10px 22px rgba(153,61,61,.3)}
+#editorPage #finish{background:#993d3d;box-shadow:none;
+  outline:1.5px solid rgba(153,61,61,0);animation:finPulse 2.6s cubic-bezier(.3,0,.2,1) infinite}
+#editorPage #finish:hover{background:#86302f;box-shadow:none}
+/* "press me": a thin ring breathes out from the edge, and a soft light passes across now and then */
+@keyframes finPulse{0%{outline-color:rgba(153,61,61,.55);outline-offset:0}70%,100%{outline-color:rgba(153,61,61,0);outline-offset:9px}}
+#editorPage #finish::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.28) 50%,transparent 65%) no-repeat;background-size:220% 100%;background-position:130% 0;
+  animation:finSheen 5.2s ease-in-out 1.2s infinite}
+@keyframes finSheen{0%,62%{background-position:130% 0}100%{background-position:-30% 0}}
+#editorPage #finish:hover,#editorPage #finish:focus-visible{animation-play-state:paused}
 /* final section: STEP 2 + handwriting on top; thank-you (left) and the six layers (right) side by side on wide screens */
 .fin-row{width:100%;margin-top:0;display:flex;flex-direction:column;align-items:center}
 .fin-sum{width:100%;margin:calc(18*var(--u)) 0 0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;text-align:left}
@@ -821,7 +826,7 @@ body{font-weight:400}
         <div class="act" id="act">
           <div class="btns"><button class="cta cta-ghost" id="prev">上一層</button><button class="cta" id="next">下一層</button></div>
           <p class="price"><span class="tag">聖誕優惠</span><b>NT$1,280</b><s>原價 NT$1,380</s></p>
-          <button class="cta cta-finish" id="finish">已完成聖誕樹，一鍵儲存客製內容</button>
+          <button class="cta cta-finish" id="finish">已完成我的聖誕樹，點我儲存內容！</button>
           <p class="note" id="cardNote">樣式設計只保留於瀏覽器，重新整理或是離開將需重新製作</p>
         </div>
       </div>
@@ -953,11 +958,10 @@ const TEXQ=(matchMedia('(pointer:coarse)').matches||innerWidth<1280)?.5:1; // te
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){renderer=null}
 let no3d=false;
-const meshes=[],bounces={};let fit=()=>{},alignProg=()=>{},placeBrk=()=>{},stageActive=true,brkUntil=0,onScreen=true,arC=null;
+const meshes=[],bounces={};let fit=()=>{},alignProg=()=>{},placeBrk=()=>{},brkUntil=0,onScreen=true,arC=null;
 function bounceLayer(i){bounces[i]=performance.now();if(i===step)flashBrk()}
 // show the brackets around the current layer for a moment (they follow its bounce)
 function flashBrk(){brkUntil=performance.now()+1000;['brkL','brkR'].forEach(id=>document.getElementById(id).classList.add('on'))}
-function setStageActive(on){stageActive=on;arC=null;if(on)requestAnimationFrame(()=>fit())}
 addEventListener('resize',()=>{arC=null});
 
 if(!renderer||!window.THREE){
@@ -1144,10 +1148,13 @@ if(!renderer||!window.THREE){
   // the step circles line up with the layers: circle 1 beside the bottom layer, circle 6 beside the star
   alignProg=()=>{
     const ol=document.getElementById('progress'),b=ol&&ol.querySelector('button');if(!b||!fw||!ol.offsetParent)return;
-    const pi=b.offsetHeight,ys=meshes.map(m=>{m.getWorldPosition(pc);pc.y+=m.userData.cy;return px(pt.copy(pc).project(camera))[1]});
+    // resting height of each layer (ignores a bounce in progress), and the stage's offset from layout boxes, so a
+    // transform or a late layout shift can't push the circles away from the tree
+    const pi=b.offsetHeight,ys=meshes.map(m=>{m.getWorldPosition(pc);pc.y+=m.userData.cy+m.userData.baseY-m.position.y;return px(pt.copy(pc).project(camera))[1]});
     const n=ys.length-1,sg=Math.max(4,(ys[0]-ys[n])/n-pi),span=(pi+sg)*n+pi,mid=(ys[0]+ys[n])/2;
-    const off=host.getBoundingClientRect().top-ol.offsetParent.getBoundingClientRect().top;
-    ol.style.setProperty('--sg',sg.toFixed(1)+'px');ol.style.top=(off+mid-span/2).toFixed(1)+'px';ol.style.transform='none';arC=null;
+    let off=0;for(let el=host;el&&el!==ol.offsetParent;el=el.offsetParent)off+=el.offsetTop;
+    const sgS=sg.toFixed(1)+'px',topS=(off+mid-span/2).toFixed(1)+'px';
+    if(ol.style.top!==topS||ol.style.getPropertyValue('--sg')!==sgS){ol.style.setProperty('--sg',sgS);ol.style.top=topS;ol.style.transform='none';arC=null}
   };
   placeBrk=now=>{
     if(brkUntil&&now>brkUntil){brkUntil=0;bl.classList.remove('on');br.classList.remove('on')}
@@ -1182,15 +1189,16 @@ if(!renderer||!window.THREE){
   });
 
   if('IntersectionObserver' in window)new IntersectionObserver(es=>{onScreen=es[es.length-1].isIntersecting},{rootMargin:'40px'}).observe(host);
-  let last=0;
+  let last=0,aligned=0;
   (function loop(now){
     requestAnimationFrame(loop);
     const dt=Math.min(.05,(now-last)/1000||0);last=now;
-    if(!stageActive||!onScreen||document.hidden)return;   // nothing to draw: save the phone's battery
+    if(!onScreen||document.hidden)return;   // nothing to draw: save the phone's battery
     if(!reduce)candle.rotation.y+=dt*.35;
     meshes.forEach(m=>m.position.y=m.userData.baseY);
     if(!reduce)for(const i in bounces){const t=(now-bounces[i])/650;if(t>=1){delete bounces[i];continue}if(t>0)meshes[i].position.y+=.14*Math.sin(Math.PI*t)*(1-t*.5)}
     renderer.render(scene,camera);placeBrk(now);
+    if(now-aligned>600){aligned=now;alignProg()}   // re-check now and then: the page around the tree can still move after loading
     if(!host.classList.contains('ready'))host.classList.add('ready');
   })(0);
 }
@@ -1249,10 +1257,6 @@ function drawArt(){
 /* ---------- UI ---------- */
 const $=id=>document.getElementById(id);
 function lum(h){const n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255}
-function waxText(id){const w=itemOf(WAX,id);return w.scent?`${w.n}（${w.scent}）`:w.n}
-
-
-
 const TICK='<span class="tick"><svg viewBox="0 0 20 20" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg></span>';
 function swatchRow(el,list,key){
   el.innerHTML='';
@@ -1342,8 +1346,8 @@ function swapContent(apply){
 }
 function renderStep(){
   drawProgress();
-  setLabel($('next'),'下一層');
-  $('prev').disabled=step===0;$('next').disabled=step===LAST;
+  setLabel($('next'),step===LAST?'完成！儲存內容':'下一層');
+  $('prev').disabled=step===0;
   refreshLayer(false);
 }
 function go(i){
@@ -1353,7 +1357,7 @@ function go(i){
   step=i;bounceLayer(step);
   swapContent(renderStep);
 }
-$('next').onclick=()=>{if(step<LAST)go(step+1)};
+$('next').onclick=()=>{if(step<LAST)go(step+1);else showFinal()};
 $('finish').onclick=()=>showFinal();
 $('prev').onclick=()=>{if(step>0)go(step-1)};
 function hop(b){b.classList.remove('hop');void b.offsetWidth;b.classList.add('hop')}
